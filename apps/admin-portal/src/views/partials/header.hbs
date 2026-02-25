@@ -1,0 +1,21 @@
+<nav class="navbar navbar-expand navbar-light bg-white shadow-sm">
+    <div class="container-fluid">
+        <button class="btn btn-outline-secondary d-md-none" type="button">
+            <i class="fas fa-bars"></i>
+        </button>
+        
+        <div class="ms-auto">
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    <i class="fas fa-user-circle me-2"></i>
+                    {{user.firstName}} {{user.lastName}}
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="/profile">Profile</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item" href="#" onclick="logout()">Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</nav>

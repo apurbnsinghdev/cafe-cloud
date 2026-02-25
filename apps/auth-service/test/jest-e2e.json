@@ -1,0 +1,15 @@
+{
+  "moduleFileExtensions": ["js", "json", "ts"],
+  "rootDir": ".",
+  "testEnvironment": "node",
+  "testRegex": ".e2e-spec.ts$",
+  "transform": {
+    "^.+\\.(t|j)s$": "ts-jest"
+  },
+  "moduleNameMapper": {
+    "^(\\.{1,2}/.*)\\.js$": "$1",
+    "^@cafecloud/shared-auth(|/.*)$": "<rootDir>/../../../libs/shared-auth/src$1",
+    "^@cafecloud/shared-database(|/.*)$": "<rootDir>/../../../libs/shared-database/src$1",
+    "^@cafecloud/shared-dto(|/.*)$": "<rootDir>/../../../libs/shared-dto/src$1"
+  }
+}

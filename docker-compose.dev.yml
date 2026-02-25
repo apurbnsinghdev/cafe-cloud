@@ -1,0 +1,176 @@
+version: '3.8'
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: cafe-postgres
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-cafecloud}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d
+    networks:
+      - cafe-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: cafe-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-redispass}
+    volumes:
+      - redis_data:/data
+    networks:
+      - cafe-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-redispass}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: apps/auth-service/Dockerfile.dev
+    container_name: cafe-auth-dev
+    ports:
+      - "3002:3002"
+      - "9229:9229"
+    environment:
+      - NODE_ENV=development
+      - PORT=3002
+      - DATABASE_URL=postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-cafecloud}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-redispass}
+      - JWT_SECRET=${JWT_SECRET:-dev-jwt-secret}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-dev-refresh-secret}
+      - DEBUG=true
+    volumes:
+      #Mount source code for hot reload
+      - ./apps/auth-service/src:/app/apps/auth-service/src
+      - ./apps/auth-service/test:/app/apps/auth-service/test
+      #mount only needed shared libs
+      - ./libs/shared-auth:/app/libs/shared-auth
+      - ./libs/shared-database:/app/libs/shared-database
+      - ./libs/shared-dto:/app/libs/shared-dto
+      # Mount config files
+      - ./package.json:/app/package.json
+      - ./nest-cli.json:/app/nest-cli.json
+      - ./tsconfig.json:/app/tsconfig.json
+      - ./prisma.config.ts:/app/prisma.config.ts
+      #keep deps inside container (critical for performance)
+      - auth_node_modules:/app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - cafe-network
+    command: sh -c "
+      npm run db:deploy &&
+      npm run db:generate &&
+      npm run debug:auth
+      "
+
+  # cafe-cloud:
+  #   build:
+  #     context: .
+  #     dockerfile: apps/cafe-cloud/Dockerfile.dev
+  #   container_name: cafe-web-dev
+  #   ports:
+  #     - "3000:3000"
+  #     - "9230:9229"
+  #   environment:
+  #     - NODE_ENV=development
+  #     - PORT=3000
+  #     - AUTH_SERVICE_URL=http://auth-service:3002
+  #     - DEBUG=true
+  #   volumes:
+  #     - ./apps/cafe-cloud/src:/app/apps/cafe-cloud/src
+  #     - ./apps/cafe-cloud/views:/app/apps/cafe-cloud/views
+  #     - ./apps/cafe-cloud/public:/app/apps/cafe-cloud/public
+  #     - ./libs:/app/libs
+  #     - ./package.json:/app/package.json
+  #   depends_on:
+  #     - auth-service
+  #   networks:
+  #     - cafe-network
+  #   command: nest start cafe-cloud --watch --debug 0.0.0.0:9229
+
+  admin-portal:
+    build:
+      context: .
+      dockerfile: apps/admin-portal/Dockerfile.dev
+    container_name: cafe-admin-dev
+    ports:
+      - "3001:3001"
+      - "9231:9229"
+    environment:
+      - NODE_ENV=development
+      - PORT=3001
+      - AUTH_SERVICE_URL=http://auth-service:3002
+      - DEBUG=true
+    volumes:
+      #live reload source
+      - ./apps/admin-portal/src:/app/apps/admin-portal/src
+      - ./apps/admin-portal/views:/app/apps/admin-portal/views
+      - ./apps/admin-portal/public:/app/apps/admin-portal/public
+      #mount only needed shared libs
+      - ./libs/shared-auth:/app/libs/shared-auth
+      - ./libs/shared-dto:/app/libs/shared-dto
+      #keep deps inside container (critical)
+      - admin_node_modules:/app/node_modules
+    depends_on:
+      - auth-service
+    networks:
+      - cafe-network
+    command: npm run debug:admin
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: cafe-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@cafecloud.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    networks:
+      - cafe-network
+    profiles:
+      - tools
+
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: cafe-redis-commander
+    environment:
+      REDIS_HOSTS: local:redis:6379:0:${REDIS_PASSWORD:-redispass}
+    ports:
+      - "8081:8081"
+    depends_on:
+      - redis
+    networks:
+      - cafe-network
+    profiles:
+      - tools
+networks:
+  cafe-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  auth_node_modules:
+  admin_node_modules:

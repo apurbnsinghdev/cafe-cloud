@@ -1,0 +1,42 @@
+<div class="px-4 py-5 my-5 text-center">
+    <h1 class="display-4 fw-bold">☕ Welcome to CafeCloud</h1>
+    <div class="col-lg-6 mx-auto">
+        <p class="lead mb-4">
+            Experience the perfect blend of great coffee and delicious food in a cozy atmosphere.
+            Order online, earn rewards, and enjoy exclusive offers.
+        </p>
+        
+        {{#unless user}}
+        <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
+            <a href="/auth/login" class="btn btn-primary btn-lg px-4 gap-3">Login</a>
+            <a href="/auth/register" class="btn btn-outline-secondary btn-lg px-4">Register</a>
+        </div>
+        {{else}}
+        <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
+            <a href="/menu" class="btn btn-success btn-lg px-4">View Menu</a>
+            <a href="/dashboard" class="btn btn-outline-primary btn-lg px-4">Go to Dashboard</a>
+        </div>
+        {{/unless}}
+    </div>
+</div>
+
+{{#if featuredItems}}
+<div class="row mt-5">
+    <h2 class="text-center mb-4">Featured Items</h2>
+    {{#each featuredItems}}
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <img src="{{this.image}}" class="card-img-top" alt="{{this.name}}">
+            <div class="card-body">
+                <h5 class="card-title">{{this.name}}</h5>
+                <p class="card-text">{{this.description}}</p>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="h5">{{formatCurrency this.price}}</span>
+                    <a href="/menu" class="btn btn-sm btn-primary">Order Now</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {{/each}}
+</div>
+{{/if}}

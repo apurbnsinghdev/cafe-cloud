@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/.git
+**/.env
+**/.vscode
+**/.idea
+**/coverage
+**/*.log
+**/Dockerfile
+**/Dockerfile.*
+**/docker-compose*.yml
+**/.gitignore
+**/.prettierrc
+**/.eslintrc.js

@@ -1,0 +1,26 @@
+FROM node:20-alpine
+
+RUN apk add --no-cache tini curl
+
+WORKDIR /app
+
+RUN npm install -g @nestjs/cli
+
+COPY package*.json ./
+COPY nest-cli.json ./
+COPY tsconfig*.json ./
+
+RUN npm ci
+
+COPY apps/admin-portal ./apps/admin-portal
+
+# Copy the service + required libs
+COPY apps/admin-portal ./apps/admin-portal
+COPY libs/shared-auth ./libs/shared-auth
+COPY libs/shared-dto ./libs/shared-dto
+
+
+EXPOSE 3001
+
+ENTRYPOINT ["/sbin/tini", "--"]
+CMD ["nest", "start", "admin-portal", "--watch"]

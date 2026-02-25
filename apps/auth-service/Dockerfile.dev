@@ -1,0 +1,31 @@
+FROM node:20-alpine
+
+RUN apk add --no-cache tini curl
+
+WORKDIR /app
+
+# Install Nest CLI globally for development
+RUN npm install -g @nestjs/cli @nestjs/schematics
+
+# Copy root config files first (cache)
+COPY package*.json ./
+COPY nest-cli.json ./
+COPY tsconfig*.json ./
+COPY prisma.config.ts ./
+
+# Install dependencies (with cache)
+RUN npm ci
+
+# Copy the service + required libs
+COPY apps/auth-service ./apps/auth-service
+COPY libs/shared-auth ./libs/shared-auth
+COPY libs/shared-database ./libs/shared-database
+COPY libs/shared-dto ./libs/shared-dto
+
+# Generate prisma client (uses prisma.config.ts)
+RUN npm run db:generate || npx prisma generate
+
+EXPOSE 3002
+
+ENTRYPOINT ["/sbin/tini", "--"]
+CMD ["sh", "-c", "npm run db:deploy && npm run start:auth"]
